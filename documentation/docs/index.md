@@ -31,7 +31,7 @@ sudo apt-get install gcc gcc-multilib make qemu-system-x86
 ### Build and Run
 
 ```bash
-git clone git@github.com:cognisoc/cllm.git
+git clone git@github.com:local-llm-net/cllm.git
 cd cllm
 make run
 ```

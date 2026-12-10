@@ -2,12 +2,12 @@
 
 **A bare-metal C unikernel for serving large language models -- no OS, no overhead.**
 
-[![Build](https://github.com/cognisoc/cllm/actions/workflows/build.yml/badge.svg)](https://github.com/cognisoc/cllm/actions)
-[![License](https://img.shields.io/github/license/cognisoc/cllm)](LICENSE)
+[![Build](https://github.com/local-llm-net/cllm/actions/workflows/build.yml/badge.svg)](https://github.com/local-llm-net/cllm/actions)
+[![License](https://img.shields.io/github/license/local-llm-net/cllm)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-x86-blue)
 ![Language](https://img.shields.io/badge/language-C-lightgrey)
 
-**[Website](https://cllm.cognisoc.com)** · **[Docs](https://docs.cognisoc.com/cllm/)** · **[GitHub](https://github.com/cognisoc/cllm)**
+**[Website](https://cllm.local-llm.net)** · **[Docs](https://docs.local-llm.net/cllm/)** · **[GitHub](https://github.com/local-llm-net/cllm)**
 
 Where a typical inference server runs inside a container on top of a Linux userland and kernel, CLLM removes the OS, the container, and the userland entirely -- it boots as a Multiboot unikernel straight into an HTTP inference server on bare x86, with its own libc subset, e1000 NIC driver, and REST API, for a minimal attack surface and no OS overhead.
 
@@ -24,7 +24,7 @@ The kernel includes a custom libc subset, PCI bus enumeration, an Intel e1000 NI
 sudo apt-get install gcc gcc-multilib make qemu-system-x86
 
 # Build and run tests
-git clone git@github.com:cognisoc/cllm.git
+git clone git@github.com:local-llm-net/cllm.git
 cd cllm
 make
 make test
@@ -114,19 +114,19 @@ See [LICENSE](LICENSE) for details.
 
 ---
 
-## Part of the Cognisoc stack
+## Part of the local-llm.net stack
 
-**[Cognisoc](https://www.cognisoc.com)** builds open-source LLM inference for every language and every device — *LLM inference, everywhere.* This project is one of six:
+**[local-llm.net](https://www.local-llm.net)** builds open-source LLM inference for every language and every device — *LLM inference, everywhere.* This project is one of six:
 
 | Project | Language | What it does |
 |---|---|---|
-| [mullama](https://github.com/cognisoc/mullama) | Python · Node · Go · PHP · Rust · C | Local LLM runtime & server, drop-in Ollama alternative |
-| [unillm](https://github.com/cognisoc/unillm) | Rust | Modular inference runtime, 47 architectures |
-| [llamafu](https://github.com/cognisoc/llamafu) | Dart / Flutter | On-device inference for mobile apps |
-| [llmdot](https://github.com/cognisoc/llmdot) | C# / .NET | Local GGUF inference for the .NET ecosystem |
+| [mullama](https://github.com/local-llm-net/mullama) | Python · Node · Go · PHP · Rust · C | Local LLM runtime & server, drop-in Ollama alternative |
+| [unillm](https://github.com/local-llm-net/unillm) | Rust | Modular inference runtime, 47 architectures |
+| [llamafu](https://github.com/local-llm-net/llamafu) | Dart / Flutter | On-device inference for mobile apps |
+| [llmdot](https://github.com/local-llm-net/llmdot) | C# / .NET | Local GGUF inference for the .NET ecosystem |
 | **cllm** **(this project)** | C | Bare-metal unikernel — boots straight into inference |
-| [zigllm](https://github.com/cognisoc/zigllm) | Zig | Learn LLMs by building one, from tensors to text |
+| [zigllm](https://github.com/local-llm-net/zigllm) | Zig | Learn LLMs by building one, from tensors to text |
 
-🌐 [cognisoc.com](https://www.cognisoc.com) · 📚 [docs.cognisoc.com](https://docs.cognisoc.com) · 🐙 [github.com/cognisoc](https://github.com/cognisoc)
+🌐 [www.local-llm.net](https://www.local-llm.net) · 📚 [docs.local-llm.net](https://docs.local-llm.net) · 🐙 [github.com/local-llm.net](https://github.com/local-llm.net)
 
 ---
