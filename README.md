@@ -11,6 +11,10 @@
 
 Where a typical inference server runs inside a container on top of a Linux userland and kernel, CLLM removes the OS, the container, and the userland entirely -- it boots as a Multiboot unikernel straight into an HTTP inference server on bare x86, with its own libc subset, e1000 NIC driver, and REST API, for a minimal attack surface and no OS overhead.
 
+![CLLM booted headless in qemu-system-i386 with an e1000 NIC: curl -i to the forwarded /health endpoint returns HTTP/1.1 200 OK with JSON body {"status": "ok"}, and the serial log shows the kernel booting, passing self-tests and entering its network polling loop](documentation/docs/images/http-health.png)
+
+<sub>Real output. `main` does not currently build as-is; this kernel was built from `main` plus one added line, `#include "net.h"` after `#include "e1000.h"` in `src/network/e1000.c`.</sub>
+
 ## What is CLLM?
 
 CLLM is a Multiboot-compliant unikernel written in C that boots directly on bare metal (or in QEMU) and serves LLM inference over HTTP. It eliminates the operating system layer entirely -- the kernel *is* the application.
@@ -43,11 +47,9 @@ curl -i http://localhost:8080/health
 
 ## Screenshots
 
-Real output captured from `build/kernel.bin` booting in `qemu-system-i386` with an e1000 NIC, and an HTTP request answered by the kernel:
+Real serial output captured from `build/kernel.bin` booting in `qemu-system-i386` with an e1000 NIC (the HTTP request it then answers is shown at the top of this README). The kernel was built from `main` with one added line, `#include "net.h"` after `#include "e1000.h"` in `src/network/e1000.c`; without it `main` does not build. Consecutive duplicate lines (six identical PCI-device messages each) are collapsed by the `uniq` shown in the prompt:
 
 ![Serial console of the CLLM unikernel booting in QEMU: memory, VGA and terminal init, PCI enumeration, e1000 driver bring-up, self-tests passed, entering the network polling loop](documentation/docs/images/qemu-boot-serial.png)
-
-![curl request to the /health endpoint of CLLM running in QEMU, returning HTTP/1.1 200 OK with JSON body {"status": "ok"}](documentation/docs/images/http-health.png)
 
 ## Make Targets
 
