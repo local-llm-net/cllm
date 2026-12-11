@@ -24,14 +24,30 @@ The kernel includes a custom libc subset, PCI bus enumeration, an Intel e1000 NI
 sudo apt-get install gcc gcc-multilib make qemu-system-x86
 
 # Build and run tests
-git clone git@github.com:local-llm-net/cllm.git
+git clone --recursive https://github.com/local-llm-net/cllm.git
 cd cllm
-make
-make test
-make run        # requires QEMU
+make            # builds build/kernel.bin
+make test       # host-side unit tests
+make run        # boots in QEMU; requires qemu-system-i386
 ```
 
-Serial output appears on your terminal. Press `Ctrl-A X` to exit QEMU.
+Serial output appears on your terminal. Press `Ctrl-C` to stop QEMU.
+
+`make run` forwards host port 8080 to the kernel's HTTP server, so from another terminal:
+
+```bash
+curl -i http://localhost:8080/health
+```
+
+`make test-llama` additionally needs `cmake`, `g++` and the `llama.cpp` submodule (`git submodule update --init` if you cloned without `--recursive`).
+
+## Screenshots
+
+Real output captured from `build/kernel.bin` booting in `qemu-system-i386` with an e1000 NIC, and an HTTP request answered by the kernel:
+
+![Serial console of the CLLM unikernel booting in QEMU: memory, VGA and terminal init, PCI enumeration, e1000 driver bring-up, self-tests passed, entering the network polling loop](documentation/docs/images/qemu-boot-serial.png)
+
+![curl request to the /health endpoint of CLLM running in QEMU, returning HTTP/1.1 200 OK with JSON body {"status": "ok"}](documentation/docs/images/http-health.png)
 
 ## Make Targets
 
@@ -44,6 +60,7 @@ Serial output appears on your terminal. Press `Ctrl-A X` to exit QEMU.
 | `make run-debug` | Build and boot paused for GDB on `:1234` |
 | `make test` | Run host-side unit tests |
 | `make test-llama` | Build llama.cpp and run host API test |
+| `make smoke-test` | Build and boot in QEMU, check boot milestones on serial |
 | `make clean` | Remove build artifacts |
 
 ## Architecture
@@ -57,7 +74,8 @@ Serial output appears on your terminal. Press `Ctrl-A X` to exit QEMU.
 |  allocator.c        Heap allocator (malloc/free)          |
 |  memory.c           Memory management initialization      |
 |  string.c           libc subset (snprintf, memcpy, ...)   |
-|  network.c          PCI enumeration + e1000 NIC driver      |
+|  network.c          Network init and packet loop          |
+|  network/           PCI, e1000 driver, ARP, IPv4, TCP     |
 |  http.c / api.c     HTTP request parser and routing       |
 |  api_v1.c           OpenAI-compatible REST API skeleton   |
 |  llm.c              Model loading and inference skeleton  |
@@ -79,7 +97,7 @@ llama.cpp/      llama.cpp upstream submodule
 
 ## Current Status
 
-The project is in **Phase 1**. The kernel builds cleanly, boots in QEMU, has a working heap allocator, a minimal TCP/IP stack serving HTTP requests, and upstream llama.cpp added as a pinned submodule with a host-side API test. The following capabilities are still placeholders and are tracked in the production-readiness plan:
+The kernel builds, boots in QEMU, has a working heap allocator, a minimal TCP/IP stack serving HTTP requests, and upstream llama.cpp added as a pinned submodule with a host-side API test. An experimental C++ bridge to llama.cpp (`src/llm.cpp`) exists but is not linked into the kernel yet; the remaining blockers are listed in [tests/llama/README.md](tests/llama/README.md). The inference endpoints are therefore still skeletons, and the following capabilities are not implemented yet:
 
 - Real LLM inference linked into the kernel binary (requires C++ runtime and OS stubs)
 - GPU acceleration (CUDA/Vulkan/Metal)
@@ -92,7 +110,7 @@ The project is in **Phase 1**. The kernel builds cleanly, boots in QEMU, has a w
 - [x] Working heap allocator (`malloc`/`free`) with coalescing
 - [x] Host-side unit tests and CI smoke test
 - [x] llama.cpp-compatible API skeleton (v1 endpoints)
-- [x] TCP/IP networking and HTTP server over sockets
+- [x] Minimal TCP/IP stack (ARP, IPv4, TCP) and HTTP server
 - [x] llama.cpp added as pinned upstream submodule with host API test
 - [ ] Link llama.cpp inference into the kernel binary (requires C++ runtime + stubs)
 - [ ] GPU passthrough (CUDA backend)
@@ -116,7 +134,7 @@ See [LICENSE](LICENSE) for details.
 
 ## Part of the local-llm.net stack
 
-**[local-llm.net](https://www.local-llm.net)** builds open-source LLM inference for every language and every device — *LLM inference, everywhere.* This project is one of six:
+**[local-llm.net](https://www.local-llm.net)** builds open-source LLM inference for every language and every device — *LLM inference, everywhere.* This project is one of nine:
 
 | Project | Language | What it does |
 |---|---|---|
