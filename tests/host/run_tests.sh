@@ -60,8 +60,6 @@ gcc \
 echo "Running HTTP parser tests..."
 "${BUILD_DIR}/test_http"
 
-echo "Host tests passed."
-
 echo "Building host-side JSON test..."
 gcc \
     -Wall -Wextra \
@@ -74,3 +72,5 @@ gcc \
 
 echo "Running JSON tests..."
 "${BUILD_DIR}/test_json"
+
+echo "Host tests passed."
