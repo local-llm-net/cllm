@@ -91,24 +91,25 @@ int main(void) {
         json_parser_init(&p, input, strlen(input));
         json_next_token(&p); /* { */
 
-        EXPECT("key name", json_next_token(&p) == JSON_TOK_STRING);
-        EXPECT("expect colon", json_expect(&p, JSON_TOK_COLON) == 0);
-        EXPECT("parse string", json_parse_string(&p, buf, sizeof(buf)) == 0);
-        EXPECT("string is cllm", strcmp(buf, "cllm") == 0);
+           EXPECT("key name", json_next_token(&p) == JSON_TOK_STRING);
+    json_next_token(&p);   /* step onto the colon */
+    EXPECT("expect colon", json_expect(&p, JSON_TOK_COLON) == 0);
+    EXPECT("parse string", json_parse_string(&p, buf, sizeof(buf)) == 0);
+    EXPECT("string is cllm", strcmp(buf, "cllm") == 0);
 
-        EXPECT("key n", json_next_token(&p) == JSON_TOK_STRING); /* skip comma already consumed? */
-        /* After parse_string, current is COMMA; consume it */
-        if (p.current == JSON_TOK_COMMA) json_next_token(&p);
-        EXPECT("key n string", p.current == JSON_TOK_STRING);
-        EXPECT("expect colon n", json_expect(&p, JSON_TOK_COLON) == 0);
-        EXPECT("parse int", json_parse_int(&p, &n) == 0);
-        EXPECT("int is 7", n == 7);
+    if (p.current == JSON_TOK_COMMA) json_next_token(&p);
+    EXPECT("key n", p.current == JSON_TOK_STRING);
+    json_next_token(&p);   /* step onto the colon */
+    EXPECT("expect colon n", json_expect(&p, JSON_TOK_COLON) == 0);
+    EXPECT("parse int", json_parse_int(&p, &n) == 0);
+    EXPECT("int is 7", n == 7);
 
-        if (p.current == JSON_TOK_COMMA) json_next_token(&p);
-        EXPECT("key ok", p.current == JSON_TOK_STRING);
-        EXPECT("expect colon ok", json_expect(&p, JSON_TOK_COLON) == 0);
-        EXPECT("parse bool", json_parse_bool(&p, &ok) == 0);
-        EXPECT("bool is true", ok == true);
+    if (p.current == JSON_TOK_COMMA) json_next_token(&p);
+    EXPECT("key ok", p.current == JSON_TOK_STRING);
+    json_next_token(&p);   /* step onto the colon */
+    EXPECT("expect colon ok", json_expect(&p, JSON_TOK_COLON) == 0);
+    EXPECT("parse bool", json_parse_bool(&p, &ok) == 0);
+    EXPECT("bool is true", ok == true);
     }
 
     /* ---------- Parser: json_skip_value ---------- */
@@ -117,17 +118,19 @@ int main(void) {
         json_parser_t p;
         int keep = 0;
 
-        json_parser_init(&p, input, strlen(input));
-        json_next_token(&p); /* { */
-        json_next_token(&p); /* "skip" */
-        json_expect(&p, JSON_TOK_COLON);
-        EXPECT("skip nested object", json_skip_value(&p) == 0);
+    json_parser_init(&p, input, strlen(input));
+    json_next_token(&p); /* { */
+    json_next_token(&p); /* "skip" */
+    json_next_token(&p); /* : */
+    json_expect(&p, JSON_TOK_COLON);
+    EXPECT("skip nested object", json_skip_value(&p) == 0);
 
-        if (p.current == JSON_TOK_COMMA) json_next_token(&p);
-        EXPECT("keep key present", p.current == JSON_TOK_STRING);
-        json_expect(&p, JSON_TOK_COLON);
-        EXPECT("parse keep int", json_parse_int(&p, &keep) == 0);
-        EXPECT("keep is 42", keep == 42);
+    if (p.current == JSON_TOK_COMMA) json_next_token(&p);
+    EXPECT("keep key present", p.current == JSON_TOK_STRING);
+    json_next_token(&p); /* : */
+    json_expect(&p, JSON_TOK_COLON);
+    EXPECT("parse keep int", json_parse_int(&p, &keep) == 0);
+    EXPECT("keep is 42", keep == 42);
     }
 
     /* ---------- Parser: error cases ---------- */
