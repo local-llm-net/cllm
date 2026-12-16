@@ -7,9 +7,13 @@
 ![Platform](https://img.shields.io/badge/platform-x86-blue)
 ![Language](https://img.shields.io/badge/language-C-lightgrey)
 
-**[Website](https://cllm.local-llm.net)** · **[Docs](https://docs.local-llm.net/cllm/)** · **[GitHub](https://github.com/local-llm-net/cllm)**
+**[Docs](https://github.com/local-llm-net/cllm/tree/main/documentation/docs)** · **[GitHub](https://github.com/local-llm-net/cllm)** · [local-llm.net](https://www.local-llm.net) (project site and hosted docs coming soon)
 
-Where a typical inference server runs inside a container on top of a Linux userland and kernel, CLLM removes the OS, the container, and the userland entirely -- it boots as a Multiboot unikernel straight into an HTTP inference server on bare x86, with its own libc subset, e1000 NIC driver, and REST API, for a minimal attack surface and no OS overhead.
+> **Status:** CLLM boots on x86 (in QEMU) and serves HTTP today: `/health` answers, as shown below. Linking llama.cpp
+> inference into the kernel is the open problem ([#5](https://github.com/local-llm-net/cllm/issues/5)); until then the
+> inference endpoints are skeletons. See [Current Status](#current-status).
+
+Where a typical inference server runs inside a container on top of a Linux userland and kernel, CLLM removes the OS, the container, and the userland entirely -- it boots as a Multiboot unikernel straight into an HTTP server on bare x86, with its own libc subset, e1000 NIC driver, and REST API, for a minimal attack surface and no OS overhead.
 
 ![CLLM booted headless in qemu-system-i386 with an e1000 NIC: curl -i to the forwarded /health endpoint returns HTTP/1.1 200 OK with JSON body {"status": "ok"}, and the serial log shows the kernel booting, passing self-tests and entering its network polling loop](documentation/docs/images/http-health.png)
 
@@ -17,7 +21,7 @@ Where a typical inference server runs inside a container on top of a Linux userl
 
 ## What is CLLM?
 
-CLLM is a Multiboot-compliant unikernel written in C that boots directly on bare metal (or in QEMU) and serves LLM inference over HTTP. It eliminates the operating system layer entirely -- the kernel *is* the application.
+CLLM is a Multiboot-compliant unikernel written in C that boots directly on bare metal (or in QEMU) and runs an HTTP server with OpenAI-style endpoints; connecting those endpoints to real LLM inference is the work in progress. It eliminates the operating system layer entirely -- the kernel *is* the application.
 
 The kernel includes a custom libc subset, PCI bus enumeration, an Intel e1000 NIC driver, an HTTP server with REST API endpoints, and a model loading interface compatible with llama.cpp.
 
@@ -84,7 +88,7 @@ Real serial output captured from `build/kernel.bin` booting in `qemu-system-i386
 +-----------------------------------------------------------+
 ```
 
-The kernel boots via Multiboot, initializes serial and VGA output, brings up an e1000 network interface via PCI, and enters a packet-processing loop that serves HTTP requests for LLM inference.
+The kernel boots via Multiboot, initializes serial and VGA output, brings up an e1000 network interface via PCI, and enters a packet-processing loop that serves HTTP requests. The inference endpoints are skeletons until llama.cpp is linked into the kernel.
 
 ## Project Structure
 
@@ -132,6 +136,20 @@ The kernel builds, boots in QEMU, has a working heap allocator, a minimal TCP/IP
 
 See [LICENSE](LICENSE) for details.
 
+## Which local-llm.net project should I use?
+
+| If you want to... | Use |
+|---|---|
+| Run local models today: a production server and in-process bindings, backed by llama.cpp | [mullama](https://github.com/local-llm-net/mullama) |
+| Run many model architectures in pure Rust | [unillm](https://github.com/local-llm-net/unillm) |
+| Understand GPU serving, with every inference step an inspectable micro-op | [rullur](https://github.com/local-llm-net/rullur) |
+| Measure honestly: evaluation methodology and AOT-compiled deployment bundles | [smid](https://github.com/local-llm-net/smid) |
+| Run GGUF models from .NET | [llmdot](https://github.com/local-llm-net/llmdot) |
+| Run models on-device in a Flutter / mobile app | [llamafu](https://github.com/local-llm-net/llamafu) |
+| Use a desktop app to chat with local models and your documents | [clowd](https://github.com/local-llm-net/clowd) |
+| Explore an experiment: LLM inference in a bare-metal unikernel | [cllm](https://github.com/local-llm-net/cllm) |
+| Learn how LLMs work by building one | [zigllm](https://github.com/local-llm-net/zigllm) |
+
 ---
 
 ## Part of the local-llm.net stack
@@ -141,15 +159,15 @@ See [LICENSE](LICENSE) for details.
 | Project | Language | What it does |
 |---|---|---|
 | [mullama](https://github.com/local-llm-net/mullama) | Python · Node · Go · PHP · Rust · C | Local LLM runtime & server, drop-in Ollama alternative |
-| [unillm](https://github.com/local-llm-net/unillm) | Rust | Modular inference runtime, 47 architectures |
+| [unillm](https://github.com/local-llm-net/unillm) | Rust | Modular pure-Rust inference runtime, 47 architectures implemented (LLaMA validated with real weights) |
 | [llamafu](https://github.com/local-llm-net/llamafu) | Dart / Flutter | On-device inference for mobile apps |
 | [llmdot](https://github.com/local-llm-net/llmdot) | C# / .NET | Local GGUF inference for the .NET ecosystem |
-| **cllm** **(this project)** | C | Bare-metal unikernel — boots straight into inference |
+| **cllm** **(this project)** | C | Bare-metal unikernel — boots and serves HTTP; linking inference in is in progress |
 | [zigllm](https://github.com/local-llm-net/zigllm) | Zig | Learn LLMs by building one, from tensors to text |
 | [clowd](https://github.com/local-llm-net/clowd) | Rust / Tauri | CPU-first desktop AI assistant with document RAG and MCP tools |
 | [rullur](https://github.com/local-llm-net/rullur) | Rust | Transparent inference engine, every step an inspectable micro-op |
 | [smid](https://github.com/local-llm-net/smid) | Rust | Compile a known LLM deployment into an immutable .smid bundle |
 
-🌐 [www.local-llm.net](https://www.local-llm.net) · 📚 [docs.local-llm.net](https://docs.local-llm.net) · 🐙 [github.com/local-llm-net](https://github.com/local-llm-net)
+🌐 [www.local-llm.net](https://www.local-llm.net) · 📚 docs.local-llm.net (coming soon) · 🐙 [github.com/local-llm-net](https://github.com/local-llm-net)
 
 ---
