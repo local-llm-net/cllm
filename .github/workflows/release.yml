@@ -1,0 +1,125 @@
+name: Release
+
+# On a v* tag: build the kernel, run the tests, wrap it in a bootable GRUB
+# ISO, boot-test the ISO in QEMU, then write SHA256SUMS.txt, attest SLSA
+# build provenance and create the GitHub release.
+# Pull requests that touch this file or the scripts, and workflow_dispatch,
+# run everything except the release (dry run).
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc gcc-multilib make qemu-system-x86 \
+            grub-pc-bin grub-common xorriso mtools
+
+      - name: Version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build kernel
+        run: make release
+
+      - name: Host unit tests
+        run: make test
+
+      - name: QEMU boot smoke test (kernel.bin)
+        run: make smoke-test
+
+      - name: Build bootable ISO
+        run: scripts/make-iso.sh build/cllm.iso
+
+      - name: QEMU boot smoke test (ISO)
+        run: |
+          set -euo pipefail
+          timeout 30s qemu-system-i386 -cdrom build/cllm.iso -boot d -m 128M \
+            -serial file:build/iso_smoke.log -display none -no-reboot \
+            -netdev user,id=net0 -device e1000,netdev=net0 || true
+          cat build/iso_smoke.log
+          grep -q "KERNEL: Entering network loop" build/iso_smoke.log
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          V="${{ steps.version.outputs.version }}"
+          STAGE="cllm-${V}-i386"
+          mkdir -p "$STAGE" dist
+          cp build/kernel.bin scripts/run-qemu.sh LICENSE README.md "$STAGE/"
+          tar czf "dist/${STAGE}.tar.gz" "$STAGE"
+          cp build/cllm.iso "dist/cllm-${V}-i386.iso"
+          ls -la dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cllm-release
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Checksums, provenance and GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # create the release
+      id-token: write      # sign the provenance attestation
+      attestations: write  # store the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: cllm-release
+          path: dist
+
+      - name: Write SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-checksums: dist/SHA256SUMS.txt
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PRERELEASE=""
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then PRERELEASE="--prerelease"; fi
+          cat > notes.md <<'NOTES'
+          - `cllm-<version>-i386.tar.gz`: the multiboot kernel (`kernel.bin`) and `run-qemu.sh`. Extract and run `./run-qemu.sh`, then `curl -i http://localhost:8080/health`. Needs `qemu-system-i386`.
+          - `cllm-<version>-i386.iso`: bootable GRUB ISO (legacy BIOS) for QEMU (`-cdrom`), VirtualBox, VMware or bare metal with an Intel e1000 NIC. `./run-qemu.sh cllm-<version>-i386.iso` boots it too.
+
+          Verify a download: `sha256sum -c SHA256SUMS.txt --ignore-missing` and `gh attestation verify <file> -R local-llm-net/cllm`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "cllm $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --verify-tag \
+            $PRERELEASE

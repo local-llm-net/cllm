@@ -23,6 +23,21 @@ The kernel includes a custom libc subset, PCI bus enumeration, an Intel e1000 NI
 
 ## Quick Start
 
+### Run a release (no build needed)
+
+Each [GitHub release](https://github.com/local-llm-net/cllm/releases/latest) has the kernel with a QEMU launcher and a bootable ISO:
+
+```bash
+# needs qemu-system-i386 (Debian/Ubuntu: sudo apt-get install qemu-system-x86; macOS: brew install qemu)
+tar xzf cllm-<version>-i386.tar.gz && cd cllm-<version>-i386
+./run-qemu.sh                       # serial console here; Ctrl-A X quits
+curl -i http://localhost:8080/health   # from another terminal
+```
+
+`cllm-<version>-i386.iso` boots with legacy BIOS in QEMU, VirtualBox, VMware or on hardware with an Intel e1000 NIC. To build it yourself: `make && scripts/make-iso.sh` (needs `grub-pc-bin xorriso mtools`).
+
+### Build from source
+
 ```bash
 # Prerequisites: gcc (with -m32 support), make, qemu-system-i386
 sudo apt-get install gcc gcc-multilib make qemu-system-x86
