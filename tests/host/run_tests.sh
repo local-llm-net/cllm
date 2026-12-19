@@ -83,4 +83,17 @@ gcc \
 echo "Running HTTP parser tests..."
 "${BUILD_DIR}/test_http"
 
+echo "Building host-side JSON test..."
+gcc \
+    -Wall -Wextra \
+    -fno-builtin \
+    -iquote "${INCLUDE_DIR}" \
+    "${SCRIPT_DIR}/test_json.c" \
+    "${SRC_DIR}/json.c" \
+    "${SRC_DIR}/string.c" \
+    -o "${BUILD_DIR}/test_json"
+
+echo "Running JSON tests..."
+"${BUILD_DIR}/test_json"
+
 echo "Host tests passed."
