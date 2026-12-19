@@ -48,6 +48,29 @@ else
     echo "Skipping 32-bit snprintf tests (no 32-bit libc; install gcc-multilib)"
 fi
 
+# Give the kernel symbols distinct names so the same executable can call
+# the host libc as a reference. Only rename symbols in the kernel object.
+test_strings() {
+    local binary="$1"
+    shift
+    gcc "$@" -fno-builtin -I"${INCLUDE_DIR}" \
+        -Dstrlen=cllm_strlen -Dstrcmp=cllm_strcmp -Dstrncmp=cllm_strncmp \
+        -Dstrncpy=cllm_strncpy -Dmemcmp=cllm_memcmp -Dmemcpy=cllm_memcpy \
+        -Dmemset=cllm_memset -Dsnprintf=cllm_snprintf -Dvsnprintf=cllm_vsnprintf \
+        -c "${SRC_DIR}/string.c" -o "${binary}.o"
+    gcc "$@" -fno-builtin "${SCRIPT_DIR}/test_string.c" "${binary}.o" -o "${binary}"
+    "${binary}"
+}
+
+echo "Running string tests..."
+test_strings "${BUILD_DIR}/test_string"
+if gcc -m32 -x c - -o "${BUILD_DIR}/probe32" 2>/dev/null <<< 'int main(void) { return 0; }'; then
+    echo "Running string tests (32-bit)..."
+    test_strings "${BUILD_DIR}/test_string32" -m32
+else
+    echo "Skipping 32-bit string tests (no 32-bit libc; install gcc-multilib)"
+fi
+
 echo "Building host-side HTTP parser test..."
 gcc \
     -I"${INCLUDE_DIR}" \
