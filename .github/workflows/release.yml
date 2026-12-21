@@ -2,7 +2,8 @@ name: Release
 
 # On a v* tag: build the kernel, run the tests, wrap it in a bootable GRUB
 # ISO, boot-test the ISO in QEMU, then write SHA256SUMS.txt, attest SLSA
-# build provenance and create the GitHub release.
+# build provenance and create the GitHub release. The release notes are the
+# tag's section of CHANGELOG.md, then the download notes, then GitHub's PR list.
 # Pull requests that touch this file or the scripts, and workflow_dispatch,
 # run everything except the release (dry run).
 
@@ -23,6 +24,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install dependencies
         run: |
@@ -88,6 +91,27 @@ jobs:
       id-token: write      # sign the provenance attestation
       attestations: write  # store the attestation
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
+      # The release notes start with the tag's "## [X.Y.Z]" section of
+      # CHANGELOG.md. No section, no release: the job stops here.
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            /^## \[/ { if (found) exit; if (index($0, "[" v "]")) { found=1; next } }
+            found && /^\[[^]]+\]: / { exit }
+            found { print }
+          ' CHANGELOG.md > changelog-section.md
+          if [ ! -s changelog-section.md ]; then
+            echo "::error::CHANGELOG.md has no '## [$version]' section"
+            exit 1
+          fi
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cllm-release
@@ -111,7 +135,11 @@ jobs:
           set -euo pipefail
           PRERELEASE=""
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then PRERELEASE="--prerelease"; fi
-          cat > notes.md <<'NOTES'
+          cp changelog-section.md notes.md
+          cat >> notes.md <<'NOTES'
+
+          ### Downloads
+
           - `cllm-<version>-i386.tar.gz`: the multiboot kernel (`kernel.bin`) and `run-qemu.sh`. Extract and run `./run-qemu.sh`, then `curl -i http://localhost:8080/health`. Needs `qemu-system-i386`.
           - `cllm-<version>-i386.iso`: bootable GRUB ISO (legacy BIOS) for QEMU (`-cdrom`), VirtualBox, VMware or bare metal with an Intel e1000 NIC. `./run-qemu.sh cllm-<version>-i386.iso` boots it too.
 
@@ -121,5 +149,6 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "cllm $GITHUB_REF_NAME" \
             --notes-file notes.md \
+            --generate-notes \
             --verify-tag \
             $PRERELEASE
