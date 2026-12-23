@@ -25,6 +25,7 @@ typedef struct {
     size_t body_length;
     char content_type[64];                  // Parsed Content-Type header
     size_t content_length;                  // Parsed Content-Length value
+    int has_content_length;                 // Non-zero if a Content-Length header was present
 } http_request_t;
 
 // HTTP response structure
