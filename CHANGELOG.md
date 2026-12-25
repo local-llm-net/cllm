@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `http_generate_response` checks that the status line fits in the caller's
+  buffer before copying it, and rejects a NULL or zero-length buffer.
+- `Content-Length: 0` is treated as a present header (new
+  `has_content_length` field), so bytes after the headers are not taken as the
+  body.
 - `strncmp` compares bytes as unsigned, so strings with bytes above 0x7F
   sort correctly.
 

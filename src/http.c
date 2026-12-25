@@ -29,6 +29,7 @@ static void parse_header(const char* header, size_t len, http_request_t* request
         size_t i = 15;
         while (i < len && header[i] == ' ') i++;
         request->content_length = 0;
+        request->has_content_length = 1;
         while (i < len && header[i] >= '0' && header[i] <= '9') {
             if (request->content_length > (SIZE_MAX - 9) / 10) {
                 request->content_length = SIZE_MAX;  // Saturate absurd values
@@ -114,6 +115,7 @@ int http_parse_request(const char* raw_request, size_t length, http_request_t* r
     request->body_length = 0;
     request->content_type[0] = '\0';
     request->content_length = 0;
+    request->has_content_length = 0;
 
     // Find end of request line (first \r\n)
     size_t line_end = 0;
@@ -185,8 +187,8 @@ int http_parse_request(const char* raw_request, size_t length, http_request_t* r
     if (body_start < length) {
         size_t body_len = length - body_start;
 
-        // Use Content-Length if available, otherwise use remaining data
-        if (request->content_length > 0 && request->content_length < body_len) {
+        // Use Content-Length if present (including 0), otherwise use remaining data
+        if (request->has_content_length && request->content_length < body_len) {
             body_len = request->content_length;
         }
 
@@ -209,6 +211,10 @@ int http_parse_request(const char* raw_request, size_t length, http_request_t* r
 
 // Generate HTTP response
 int http_generate_response(const http_response_t* response, char* buffer, size_t* length) {
+    if (!response || !buffer || !length || *length == 0) {
+        return -1;
+    }
+
     // Format status line
     char status_line[64];
     int status_len;
@@ -245,6 +251,10 @@ int http_generate_response(const http_response_t* response, char* buffer, size_t
         return -1;
     }
     
+    if ((size_t)status_len >= *length) {
+        return -1; // Buffer too small for the status line
+    }
+
     size_t offset = 0;
     strncpy(buffer + offset, status_line, status_len);
     offset += status_len;
